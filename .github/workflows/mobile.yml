@@ -11,7 +11,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Compile iOS app for simulator
@@ -22,9 +22,9 @@ jobs:
           test -f "$RUNNER_TEMP/Shiti/Build/Products/Debug-iphonesimulator/Shiti.app/index.html"
   android:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 9
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Build with a temporary test key
@@ -36,18 +36,33 @@ jobs:
       - name: Start offline on an Android emulator
         run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
-          sdkmanager "system-images;android-35;google_apis;x86_64"
-          echo no | avdmanager create avd -n Shiti -k "system-images;android-35;google_apis;x86_64"
+          IMAGE="system-images;android-34;default;x86_64"
+          timeout 180 sdkmanager "$IMAGE"
+          echo no | avdmanager create avd -n Shiti -k "$IMAGE" --device pixel_4
           sudo setfacl -m u:"$USER":rw /dev/kvm
-          emulator -avd Shiti -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect >"$RUNNER_TEMP/emulator.log" 2>&1 &
-          adb wait-for-device
-          until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done
+          adb start-server
+          emulator @Shiti -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -no-metrics >"$RUNNER_TEMP/emulator.log" 2>&1 &
+          pid=$!
+          trap 'tail -80 "$RUNNER_TEMP/emulator.log"' EXIT
+          for i in {1..90}; do
+            kill -0 "$pid" || exit 1
+            if timeout 4 adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break; fi
+            sleep 2
+          done
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
           adb install release/Shiti-1.0.0.apk
           adb shell am start -W -n io.github.ycw877267.shiti/.MainActivity
-          sleep 8
-          adb shell uiautomator dump /sdcard/window.xml
-          adb exec-out cat /sdcard/window.xml > "$RUNNER_TEMP/screen.xml"
-          grep -q '学习首页' "$RUNNER_TEMP/screen.xml" || (cat "$RUNNER_TEMP/screen.xml"; adb logcat -d -s AndroidRuntime chromium; exit 1)
-          adb emu kill
+          for i in {1..5}; do
+            sleep 4
+            adb shell uiautomator dump /sdcard/window.xml || continue
+            adb exec-out cat /sdcard/window.xml > "$RUNNER_TEMP/screen.xml"
+            if grep -q '学习首页' "$RUNNER_TEMP/screen.xml"; then
+              echo 'App started with the local library'
+              adb emu kill
+              exit 0
+            fi
+          done
+          cat "$RUNNER_TEMP/screen.xml" || true
+          adb logcat -d -s AndroidRuntime chromium
+          exit 1
