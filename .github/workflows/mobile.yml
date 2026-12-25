@@ -57,7 +57,7 @@ jobs:
           done
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
-          adb install release/Shiti-1.0.1.apk
+          adb install release/Shiti-1.0.2.apk
           adb shell am start -W -n io.github.ycw877267.shiti/.MainActivity
           for i in {1..5}; do
             sleep 4

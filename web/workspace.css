@@ -331,3 +331,27 @@ dialog.figureDialog{width:min(96vw,980px)}
  .solving .paper header small{font-size:12px}
  .solving .paper .badge{padding-inline:7px}
 }
+.kindPicker header{justify-content:space-between;min-height:40px;color:var(--muted);font-size:13px}
+.kindPicker header button{padding:0 9px;min-height:38px;font-size:13px;color:var(--accent)}
+.kindPicker header button[aria-pressed=true]::before{content:"✓"}
+.kindGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.kindGrid button{min-height:44px;gap:6px;border:1px solid var(--line);transition:transform .1s}
+.kindGrid button small{font-size:12px;font-variant-numeric:tabular-nums}
+.kindGrid button:disabled{color:var(--muted);opacity:.6}
+.kindGrid button[aria-pressed=true]:enabled{background:var(--accent);color:var(--on);border-color:var(--accent)}
+.kindGrid button[aria-pressed=true]::before{content:"✓";font-size:12px}
+.kindGrid button[aria-pressed=true] small{color:inherit}
+.practiceSetup .dialogbody{padding-top:3px;padding-bottom:0}
+.practiceSetup .kindPicker{margin-top:6px}
+.practiceOptions{display:flex;gap:0 18px;flex-wrap:wrap;margin-top:6px}
+.practiceOptions .check{min-height:40px;margin:0}
+.practiceSetup footer{position:sticky;bottom:0;padding:12px 0;background:var(--card);border-top:1px solid var(--line);margin-top:6px}
+.practiceSetup button:disabled.primary{opacity:.5}
+#scope{border:1px solid var(--line);background:var(--card);min-width:0;justify-content:space-between;padding:10px 12px}
+#scope span{overflow:hidden;text-overflow:ellipsis}
+@media(max-width:370px){
+ .kindGrid{gap:5px}
+ .kindGrid button{font-size:13px;gap:4px}
+ .practiceOptions{column-gap:10px}
+ .practiceOptions .check{font-size:13px}
+}

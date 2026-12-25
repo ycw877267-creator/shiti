@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dxL6CzkBLJemozE6ucY3S978+90JZKItFl40Ag6sECc='; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gCRxa0BjgoZd+ocHPFeX08JZANcjIPqRHMTRYVAKoLY='; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
 <title>拾题</title><style>*{box-sizing:border-box} :root{--muted:color-mix(in srgb,var(--ink) 66%,var(--card));--line:color-mix(in srgb,var(--ink) 11%,var(--card));--tint:color-mix(in srgb,var(--accent) 9%,var(--card));--shadow:0 3px 10px #172d231f;--rail:222px;--radius:19px}
 body{margin:0;font:15px/1.55 "Inter","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
 h1,h2,h3,p{margin:0;overflow-wrap:anywhere}h1{font-size:25px;letter-spacing:-.7px}h2{font-size:20px;letter-spacing:-.4px}h3{font-size:17px}p{white-space:pre-wrap;line-height:1.8;margin:10px 0}small,.date,.muted{color:var(--muted);font-size:13px;font-weight:400}svg{flex:none;vertical-align:middle}
@@ -368,6 +368,30 @@ dialog.figureDialog{width:min(96vw,980px)}
  .solving .paper header small{font-size:12px}
  .solving .paper .badge{padding-inline:7px}
 }
+.kindPicker header{justify-content:space-between;min-height:40px;color:var(--muted);font-size:13px}
+.kindPicker header button{padding:0 9px;min-height:38px;font-size:13px;color:var(--accent)}
+.kindPicker header button[aria-pressed=true]::before{content:"✓"}
+.kindGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.kindGrid button{min-height:44px;gap:6px;border:1px solid var(--line);transition:transform .1s}
+.kindGrid button small{font-size:12px;font-variant-numeric:tabular-nums}
+.kindGrid button:disabled{color:var(--muted);opacity:.6}
+.kindGrid button[aria-pressed=true]:enabled{background:var(--accent);color:var(--on);border-color:var(--accent)}
+.kindGrid button[aria-pressed=true]::before{content:"✓";font-size:12px}
+.kindGrid button[aria-pressed=true] small{color:inherit}
+.practiceSetup .dialogbody{padding-top:3px;padding-bottom:0}
+.practiceSetup .kindPicker{margin-top:6px}
+.practiceOptions{display:flex;gap:0 18px;flex-wrap:wrap;margin-top:6px}
+.practiceOptions .check{min-height:40px;margin:0}
+.practiceSetup footer{position:sticky;bottom:0;padding:12px 0;background:var(--card);border-top:1px solid var(--line);margin-top:6px}
+.practiceSetup button:disabled.primary{opacity:.5}
+#scope{border:1px solid var(--line);background:var(--card);min-width:0;justify-content:space-between;padding:10px 12px}
+#scope span{overflow:hidden;text-overflow:ellipsis}
+@media(max-width:370px){
+ .kindGrid{gap:5px}
+ .kindGrid button{font-size:13px;gap:4px}
+ .practiceOptions{column-gap:10px}
+ .practiceOptions .check{font-size:13px}
+}
 
 .deviceLine{display:flex;align-items:center;width:100%;padding:0 2px 14px;gap:7px;text-align:left;color:var(--muted);font-size:14px;min-height:38px}
 .deviceLine b{margin-left:auto;color:var(--accent);font-weight:600}
@@ -700,10 +724,36 @@ function icon(key,size=20,fill=false){
 return {themes,theme,icon}})();
 modules['ui.js']=await (async()=>{
 const {icon}=modules['design.js'];
+const {types}=modules['core.js'];
 const $=s=>document.querySelector(s)
 const esc=s=>String(s??'').replace(/[&<>"']/g,t=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[t]))
 const select=(items,current)=>items.map(v=>'<option '+(current===v?'selected':'')+'>'+esc(v)+'</option>').join('')
 const unique=arr=>[...new Set(arr.filter(Boolean))]
+function kindPicker(){
+ return '<div class="kindPicker" role="group" aria-label="题型，可多选"><header><span>题型 · 可多选</span><button type="button" data-kind="">全部题型</button></header><div class="kindGrid">'+
+   types.map(t=>'<button type="button" data-kind="'+t+'">'+t+'<small></small></button>').join('')+'</div></div>'
+}
+function bindKinds(initial,update){
+ const picker=$('#popup .kindPicker')
+ let selected=initial
+ picker.onclick=e=>{
+   const button=e.target.closest('[data-kind]')
+   if(!button)return
+   const t=button.dataset.kind
+   selected=!t?[]:selected.includes(t)?selected.filter(v=>v!==t):[...selected,t]
+   update(selected)
+ }
+ return list=>{
+   for(const button of picker.querySelectorAll('[data-kind]')){
+     const t=button.dataset.kind,active=t?selected.includes(t):!selected.length
+     button.setAttribute('aria-pressed',String(active))
+     if(!t)continue
+     const count=list.filter(q=>q.type===t).length
+     button.querySelector('small').textContent=count
+     button.disabled=!count&&!active
+   }
+ }
+}
 function btn(label,act,cls='',data='',ic=''){
  const names={menu:'导航菜单',themes:'外观主题',settings:'偏好设置',flag:'标记题目',favorite:'收藏题目',close:'关闭',edit:'编辑题目',star:'收藏',up:'上移',down:'下移',removePart:'移除材料',searchAll:'全局搜索',go:data}
  const hint=names[act]&&cls.includes('iconbtn')?' title="'+esc(names[act])+'" aria-label="'+esc(names[act])+'"':''
@@ -736,7 +786,7 @@ const field=(title,content)=>'<label><span>'+title+'</span>'+content+'</label>'
 const input=(key,val='',place='',extra='')=>'<input id="'+key+'" value="'+esc(val)+'" placeholder="'+esc(place)+'" '+extra+'>'
 const empty=(s,action='')=>'<div class="empty">'+icon('folder',34)+'<p>'+esc(s)+'</p>'+action+'</div>'
 
-return {$,esc,select,unique,btn,dialog,popup,close,toast,download,field,input,empty}})();
+return {$,esc,select,unique,kindPicker,bindKinds,btn,dialog,popup,close,toast,download,field,input,empty}})();
 modules['text-file.js']=await (async()=>{
 async function readFile(file){
  const ext=file.name.split('.').pop().toLowerCase()
@@ -837,20 +887,32 @@ modules['practice.js']=await (async()=>{
 const {types,id,issue,summary,display,review,itemFor,match,objective,shuffle,letters}=modules['core.js'];
 const {icon}=modules['design.js'];
 const {model:m,save,clock,day,flush,pull}=modules['sync.js'];
-const {$,esc,field,input,select,unique,btn,popup,toast,empty,dialog}=modules['ui.js'];
+const {$,esc,field,input,select,unique,kindPicker,bindKinds,btn,popup,toast,empty,dialog}=modules['ui.js'];
 let rid,config
 const current=()=>m.state.rounds.find(r=>r.id===rid)
 const exam=r=>r.mode==='模拟考试'
 const nav=p=>window.dispatchEvent(new CustomEvent('navigate',{detail:p}))
 const active=()=>current().items[current().pos]
 const available=q=>objective(q)&&!issue(q)&&!q.warn
-function subset(){
- return config.list.filter(q=>(!$('#bankSel').value||q.bank===$('#bankSel').value)&&(!$('#chSel').value||[q.chapter,q.source,...q.sources||[]].includes($('#chSel').value))&&(config.exam?available(q):!$('#kindSel').value||q.type===$('#kindSel').value))
+function pool(){
+ const bank=$('#bankSel').value,chapter=$('#chSel').value
+ return config.list.filter(q=>(!bank||q.bank===bank)&&(!chapter||[q.chapter,q.source,...q.sources||[]].includes(chapter)))
+}
+function subset(list=pool()){
+ return config.exam?list.filter(available):config.kinds.length?list.filter(q=>config.kinds.includes(q.type)):list
 }
 function updateCounts(){
- let qs=subset()
- $('#pool').textContent='可选 '+qs.length+' 题'
- if(!config.exam){$('#size').value=qs.length;return}
+ const list=pool(),qs=subset(list)
+ $('#pool').textContent=qs.length?'可选 '+qs.length+' 题':'暂无符合条件的题目'
+ $('#popup [data-a="begin"]').disabled=!qs.length
+ if(!config.exam){
+   config.renderKinds(list)
+   const size=$('#size')
+   size.max=qs.length
+   size.value=Math.min(config.limit??qs.length,qs.length)
+   size.disabled=!qs.length
+   return
+ }
  types.slice(0,3).forEach((t,i)=>{
  let count=qs.filter(q=>q.type===t).length
  $('#avail'+i).textContent=t+'（'+count+'）'
@@ -858,14 +920,21 @@ function updateCounts(){
  })
 }
 function setup(opts={}){
- config={list:m.state.questions,...opts}
+ config={list:m.state.questions,kinds:[],...opts}
  if(!config.list.length)return popup(config.title||'练习',empty('这里还没有题目',btn('返回','close','outline')))
  let qs=config.list
  popup(config.exam?'创建模拟考试':'练习设置',field('选择题库','<select id="bankSel"><option value="">全部题库</option>'+select(unique(qs.map(q=>q.bank)),config.bank)+'</select>')+field('章节或作业','<select id="chSel"><option value="">全部章节和作业</option>'+select(unique(qs.flatMap(q=>[q.chapter,q.source,...q.sources||[]])) )+'</select>')+
  (config.exam?'<p class="muted">只抽取有标准答案且可自动判分的客观题。</p><div class="matrix"><span>题型（可选）</span><span>数量</span><span>每题分值</span>'+types.slice(0,3).map((t,i)=>'<span id="avail'+i+'"></span>'+input('size'+i,0,'','type="number" min="0"')+input('pts'+i,1,'','type="number" min="1"')).join('')+'</div>'+field('时长（分钟）',input('minutes',30,'','type="number" min="1" max="600"')):
- '<div class="two">'+field('题型','<select id="kindSel"><option value="">全部题型</option>'+select(types)+'</select>')+field('练习题量',input('size',qs.length,'','type="number" min="1"'))+'</div><label class="check"><input id="random" type="checkbox" '+(opts.random?'checked':'')+'>随机出题</label>')+
- '<label class="check"><input type="checkbox" id="mix">打乱选项顺序</label><footer><small id="pool"></small>'+btn(config.exam?'开始考试':'开始练习','begin','primary')+'</footer>')
- for(let s of ['#bankSel','#chSel','#kindSel'])if($(s))$(s).onchange=updateCounts
+ kindPicker()+field('练习题量',input('size',qs.length,'','type="number" min="1"'))+'<div class="practiceOptions"><label class="check"><input id="random" type="checkbox" '+(opts.random?'checked':'')+'>随机出题</label>')+
+ '<label class="check"><input type="checkbox" id="mix">打乱选项顺序</label>'+(config.exam?'':'</div>')+'<footer><small id="pool" role="status"></small>'+btn(config.exam?'开始考试':'开始练习','begin','primary')+'</footer>',config.exam?'':'practiceSetup')
+ for(const s of ['#bankSel','#chSel'])$(s).onchange=updateCounts
+ if(!config.exam){
+   config.renderKinds=bindKinds(config.kinds,kinds=>{config.kinds=kinds;updateCounts()})
+   $('#size').oninput=e=>{
+     const n=e.target.valueAsNumber
+     config.limit=Number.isInteger(n)&&n>0?n:null
+   }
+ }
  updateCounts()
 }
 function begin(){
@@ -1785,13 +1854,13 @@ modules['app.js']=await (async()=>{
 const {id,types,review,summary,issue,display,objective}=modules['core.js'];
 const {model:m,init,api,save,day,clock,dirty,flush,conflicting,resolveConflict}=modules['sync.js'];
 const {theme,themes,icon}=modules['design.js'];
-const {$,esc,btn,field,input,select,unique,empty,dialog,popup,close,toast,download}=modules['ui.js'];
+const {$,esc,btn,field,input,select,unique,kindPicker,bindKinds,empty,dialog,popup,close,toast,download}=modules['ui.js'];
 const {practice,setup,showRound,finishExpired,current,startList,openReport}=modules['practice.js'];
 const {imports,openImport,editQuestion}=modules['import.js'];
 const {bankNames,bankSubject,replaceQuestions}=modules['library.js'];
 theme(Number(localStorage.theme??1))
 document.body.classList.toggle('plain',localStorage.plain==='yes')
-let page='首页',filter='',scope='',query='',cat='',chosen=new Set(),backup
+let page='首页',filter='',scope={kinds:[]},query='',cat='',chosen=new Set(),backup
 const nav=[['首页','home'],['我的题库','book'],['错题本','wrong'],['我的收藏','star'],['模拟考试','exam'],['练习记录','time']]
 const state=()=>m.state
 const questions=()=>state().questions
@@ -1801,7 +1870,7 @@ const wrong=()=>questions().filter(q=>stats(q).wrong)
 const fav=()=>questions().filter(q=>stats(q).fav)
 const banks=()=>bankNames(state())
 function go(p,v=''){
- page=p;filter=v;scope='';cat='';query='';chosen.clear();close();render();scrollTo(0,0)
+ page=p;filter=v;scope={kinds:[]};cat='';query='';chosen.clear();close();render();scrollTo(0,0)
 }
 function link(label,key,extra=''){
  return btn(icon(key)+label+extra,'go',page===label?'active':'',label)
@@ -1970,7 +2039,7 @@ function allBanks(){
  $('#bankQuery').oninput=refresh;$('#order').onchange=refresh;refresh()
 }
 function pending(v){
- go('我的题库',v);scope='待补答案';questionList()
+ go('我的题库',v);scope={kinds:[],pending:true};questionList()
 }
 function searchAll(){
  popup('搜索题库与题目','<label class="find">'+icon('search',18)+input('omni','','输入题库、题干、选项或解析','type="search" autofocus')+'</label><div id="suggest"></div>')
@@ -1999,8 +2068,38 @@ function history(list,exam=false){
 function base(){
  return page==='错题本'?wrong():page==='我的收藏'?fav():questions().filter(q=>q.bank===filter||filter==='*')
 }
+function matchingList(pending){
+ return base().filter(q=>haystack(q).includes(query.toLowerCase())&&(!pending||!q.answer.length)&&(!cat||[q.chapter,q.subject,q.source,...q.sources||[]].includes(cat)))
+}
 function filtered(){
- return base().filter(q=>haystack(q).includes(query.toLowerCase())&&(!scope||scope==='待补答案'&&!q.answer.length||scope===q.type)&&(!cat||[q.chapter,q.subject,q.source,...q.sources||[]].includes(cat)))
+ return matchingList(scope.pending).filter(q=>!scope.kinds.length||scope.kinds.includes(q.type))
+}
+function scopeName(){
+ const names=types.filter(t=>scope.kinds.includes(t))
+ return (scope.pending?'待补答案 · ':'')+(names.length?names.join('、'):'全部题型')
+}
+function chooseScope(){
+ const draft={...scope}
+ popup('筛选题目',kindPicker()+'<label class="check"><input id="onlyPending" type="checkbox" '+(draft.pending?'checked':'')+'>只看待补答案的题目</label><footer><small id="scopeCount" role="status"></small><button class="outline" id="resetScope">重置</button><button class="primary" id="applyScope">确定</button></footer>')
+ const renderKinds=bindKinds(draft.kinds,kinds=>{draft.kinds=kinds;refresh()})
+ function refresh(){
+   const list=matchingList(draft.pending)
+   renderKinds(list)
+   $('#scopeCount').textContent='共 '+list.filter(q=>!draft.kinds.length||draft.kinds.includes(q.type)).length+' 题'
+ }
+ $('#onlyPending').onchange=e=>{draft.pending=e.target.checked;refresh()}
+ $('#resetScope').onclick=()=>{
+   $('#onlyPending').checked=draft.pending=false
+   $('#popup [data-kind=""]').click()
+ }
+ $('#applyScope').onclick=()=>{
+   scope=draft
+   chosen.clear()
+   close()
+   $('#scope span').textContent=scopeName()
+   rows()
+ }
+ refresh()
 }
 
 function questionList(){
@@ -2013,10 +2112,10 @@ function questionList(){
  $('#content').innerHTML='<header class="sectiontitle first qheading"><div class="qtitle">'+
    (filter?btn(icon('back'),'go','iconbtn','我的题库'):'')+'<h3>'+esc(filter==='*'?'全部题目':filter||page)+'</h3>'+
    (single?manageButton(filter):'')+'</div><div class="line">'+actions+'</div></header>'+
-   '<div class="filters">'+input('search',query,'搜索题干、选项、解析')+'<select id="category"><option value="">全部科目 / 章节 / 作业</option>'+select(categories,cat)+'</select><select id="scope"><option value="">全部题型</option>'+select(['待补答案',...types],scope)+'</select></div><div id="questionNotice"></div><div id="rows"></div>'
+   '<div class="filters">'+input('search',query,'搜索题干、选项、解析')+'<select id="category"><option value="">全部科目 / 章节 / 作业</option>'+select(categories,cat)+'</select><button id="scope" aria-haspopup="dialog"><span>'+scopeName()+'</span>⌄</button></div><div id="questionNotice"></div><div id="rows"></div>'
  $('#search').oninput=e=>{query=e.target.value;chosen.clear();rows()}
  $('#category').onchange=e=>{cat=e.target.value;chosen.clear();rows()}
- $('#scope').onchange=e=>{scope=e.target.value;chosen.clear();rows()}
+ $('#scope').onclick=chooseScope
  rows()
 }
 function questionCard(q){
@@ -2075,7 +2174,7 @@ addEventListener('questionSaved',e=>{
  if(!previous||!base().some(t=>t.id===q.id)){
    page='我的题库';filter=q.bank
  }
- if(!filtered().some(t=>t.id===q.id))query=cat=scope=''
+ if(!filtered().some(t=>t.id===q.id)){query=cat='';scope={kinds:[]}}
  render()
  const el=$('#rows [data-q="'+q.id+'"]')?.closest('section')
  if(el){el.classList.add('located');el.scrollIntoView({block:'nearest'})}

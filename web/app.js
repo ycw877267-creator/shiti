@@ -1,13 +1,13 @@
 import {id,types,review,summary,issue,display,objective} from './core.js'
 import {model as m,init,api,save,day,clock,dirty,flush,conflicting,resolveConflict} from './sync.js'
 import {theme,themes,icon} from './design.js'
-import {$,esc,btn,field,input,select,unique,empty,dialog,popup,close,toast,download} from './ui.js'
+import {$,esc,btn,field,input,select,unique,kindPicker,bindKinds,empty,dialog,popup,close,toast,download} from './ui.js'
 import {practice,setup,showRound,finishExpired,current,startList,openReport} from './practice.js'
 import {imports,openImport,editQuestion} from './import.js'
 import {bankNames,bankSubject,replaceQuestions} from './library.js'
 theme(Number(localStorage.theme??1))
 document.body.classList.toggle('plain',localStorage.plain==='yes')
-let page='首页',filter='',scope='',query='',cat='',chosen=new Set(),backup
+let page='首页',filter='',scope={kinds:[]},query='',cat='',chosen=new Set(),backup
 const nav=[['首页','home'],['我的题库','book'],['错题本','wrong'],['我的收藏','star'],['模拟考试','exam'],['练习记录','time']]
 const state=()=>m.state
 const questions=()=>state().questions
@@ -17,7 +17,7 @@ const wrong=()=>questions().filter(q=>stats(q).wrong)
 const fav=()=>questions().filter(q=>stats(q).fav)
 const banks=()=>bankNames(state())
 function go(p,v=''){
- page=p;filter=v;scope='';cat='';query='';chosen.clear();close();render();scrollTo(0,0)
+ page=p;filter=v;scope={kinds:[]};cat='';query='';chosen.clear();close();render();scrollTo(0,0)
 }
 function link(label,key,extra=''){
  return btn(icon(key)+label+extra,'go',page===label?'active':'',label)
@@ -186,7 +186,7 @@ function allBanks(){
  $('#bankQuery').oninput=refresh;$('#order').onchange=refresh;refresh()
 }
 function pending(v){
- go('我的题库',v);scope='待补答案';questionList()
+ go('我的题库',v);scope={kinds:[],pending:true};questionList()
 }
 function searchAll(){
  popup('搜索题库与题目','<label class="find">'+icon('search',18)+input('omni','','输入题库、题干、选项或解析','type="search" autofocus')+'</label><div id="suggest"></div>')
@@ -215,8 +215,38 @@ function history(list,exam=false){
 function base(){
  return page==='错题本'?wrong():page==='我的收藏'?fav():questions().filter(q=>q.bank===filter||filter==='*')
 }
+function matchingList(pending){
+ return base().filter(q=>haystack(q).includes(query.toLowerCase())&&(!pending||!q.answer.length)&&(!cat||[q.chapter,q.subject,q.source,...q.sources||[]].includes(cat)))
+}
 function filtered(){
- return base().filter(q=>haystack(q).includes(query.toLowerCase())&&(!scope||scope==='待补答案'&&!q.answer.length||scope===q.type)&&(!cat||[q.chapter,q.subject,q.source,...q.sources||[]].includes(cat)))
+ return matchingList(scope.pending).filter(q=>!scope.kinds.length||scope.kinds.includes(q.type))
+}
+function scopeName(){
+ const names=types.filter(t=>scope.kinds.includes(t))
+ return (scope.pending?'待补答案 · ':'')+(names.length?names.join('、'):'全部题型')
+}
+function chooseScope(){
+ const draft={...scope}
+ popup('筛选题目',kindPicker()+'<label class="check"><input id="onlyPending" type="checkbox" '+(draft.pending?'checked':'')+'>只看待补答案的题目</label><footer><small id="scopeCount" role="status"></small><button class="outline" id="resetScope">重置</button><button class="primary" id="applyScope">确定</button></footer>')
+ const renderKinds=bindKinds(draft.kinds,kinds=>{draft.kinds=kinds;refresh()})
+ function refresh(){
+   const list=matchingList(draft.pending)
+   renderKinds(list)
+   $('#scopeCount').textContent='共 '+list.filter(q=>!draft.kinds.length||draft.kinds.includes(q.type)).length+' 题'
+ }
+ $('#onlyPending').onchange=e=>{draft.pending=e.target.checked;refresh()}
+ $('#resetScope').onclick=()=>{
+   $('#onlyPending').checked=draft.pending=false
+   $('#popup [data-kind=""]').click()
+ }
+ $('#applyScope').onclick=()=>{
+   scope=draft
+   chosen.clear()
+   close()
+   $('#scope span').textContent=scopeName()
+   rows()
+ }
+ refresh()
 }
 
 function questionList(){
@@ -229,10 +259,10 @@ function questionList(){
  $('#content').innerHTML='<header class="sectiontitle first qheading"><div class="qtitle">'+
    (filter?btn(icon('back'),'go','iconbtn','我的题库'):'')+'<h3>'+esc(filter==='*'?'全部题目':filter||page)+'</h3>'+
    (single?manageButton(filter):'')+'</div><div class="line">'+actions+'</div></header>'+
-   '<div class="filters">'+input('search',query,'搜索题干、选项、解析')+'<select id="category"><option value="">全部科目 / 章节 / 作业</option>'+select(categories,cat)+'</select><select id="scope"><option value="">全部题型</option>'+select(['待补答案',...types],scope)+'</select></div><div id="questionNotice"></div><div id="rows"></div>'
+   '<div class="filters">'+input('search',query,'搜索题干、选项、解析')+'<select id="category"><option value="">全部科目 / 章节 / 作业</option>'+select(categories,cat)+'</select><button id="scope" aria-haspopup="dialog"><span>'+scopeName()+'</span>⌄</button></div><div id="questionNotice"></div><div id="rows"></div>'
  $('#search').oninput=e=>{query=e.target.value;chosen.clear();rows()}
  $('#category').onchange=e=>{cat=e.target.value;chosen.clear();rows()}
- $('#scope').onchange=e=>{scope=e.target.value;chosen.clear();rows()}
+ $('#scope').onclick=chooseScope
  rows()
 }
 function questionCard(q){
@@ -291,7 +321,7 @@ addEventListener('questionSaved',e=>{
  if(!previous||!base().some(t=>t.id===q.id)){
    page='我的题库';filter=q.bank
  }
- if(!filtered().some(t=>t.id===q.id))query=cat=scope=''
+ if(!filtered().some(t=>t.id===q.id)){query=cat='';scope={kinds:[]}}
  render()
  const el=$('#rows [data-q="'+q.id+'"]')?.closest('section')
  if(el){el.classList.add('located');el.scrollIntoView({block:'nearest'})}

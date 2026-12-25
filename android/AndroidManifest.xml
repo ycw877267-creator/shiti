@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="io.github.ycw877267.shiti" android:versionCode="2" android:versionName="1.0.1">
+    package="io.github.ycw877267.shiti" android:versionCode="3" android:versionName="1.0.2">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
     <application android:allowBackup="false" android:fullBackupContent="false"
         android:usesCleartextTraffic="false" android:icon="@mipmap/ic_launcher" android:label="拾题"

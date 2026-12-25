@@ -1,20 +1,32 @@
 import {types,id,issue,summary,display,review,itemFor,match,objective,shuffle,letters} from './core.js'
 import {icon} from './design.js'
 import {model as m,save,clock,day,flush,pull} from './sync.js'
-import {$,esc,field,input,select,unique,btn,popup,toast,empty,dialog} from './ui.js'
+import {$,esc,field,input,select,unique,kindPicker,bindKinds,btn,popup,toast,empty,dialog} from './ui.js'
 let rid,config
 export const current=()=>m.state.rounds.find(r=>r.id===rid)
 const exam=r=>r.mode==='模拟考试'
 const nav=p=>window.dispatchEvent(new CustomEvent('navigate',{detail:p}))
 const active=()=>current().items[current().pos]
 const available=q=>objective(q)&&!issue(q)&&!q.warn
-function subset(){
- return config.list.filter(q=>(!$('#bankSel').value||q.bank===$('#bankSel').value)&&(!$('#chSel').value||[q.chapter,q.source,...q.sources||[]].includes($('#chSel').value))&&(config.exam?available(q):!$('#kindSel').value||q.type===$('#kindSel').value))
+function pool(){
+ const bank=$('#bankSel').value,chapter=$('#chSel').value
+ return config.list.filter(q=>(!bank||q.bank===bank)&&(!chapter||[q.chapter,q.source,...q.sources||[]].includes(chapter)))
+}
+function subset(list=pool()){
+ return config.exam?list.filter(available):config.kinds.length?list.filter(q=>config.kinds.includes(q.type)):list
 }
 function updateCounts(){
- let qs=subset()
- $('#pool').textContent='可选 '+qs.length+' 题'
- if(!config.exam){$('#size').value=qs.length;return}
+ const list=pool(),qs=subset(list)
+ $('#pool').textContent=qs.length?'可选 '+qs.length+' 题':'暂无符合条件的题目'
+ $('#popup [data-a="begin"]').disabled=!qs.length
+ if(!config.exam){
+   config.renderKinds(list)
+   const size=$('#size')
+   size.max=qs.length
+   size.value=Math.min(config.limit??qs.length,qs.length)
+   size.disabled=!qs.length
+   return
+ }
  types.slice(0,3).forEach((t,i)=>{
  let count=qs.filter(q=>q.type===t).length
  $('#avail'+i).textContent=t+'（'+count+'）'
@@ -22,14 +34,21 @@ function updateCounts(){
  })
 }
 export function setup(opts={}){
- config={list:m.state.questions,...opts}
+ config={list:m.state.questions,kinds:[],...opts}
  if(!config.list.length)return popup(config.title||'练习',empty('这里还没有题目',btn('返回','close','outline')))
  let qs=config.list
  popup(config.exam?'创建模拟考试':'练习设置',field('选择题库','<select id="bankSel"><option value="">全部题库</option>'+select(unique(qs.map(q=>q.bank)),config.bank)+'</select>')+field('章节或作业','<select id="chSel"><option value="">全部章节和作业</option>'+select(unique(qs.flatMap(q=>[q.chapter,q.source,...q.sources||[]])) )+'</select>')+
  (config.exam?'<p class="muted">只抽取有标准答案且可自动判分的客观题。</p><div class="matrix"><span>题型（可选）</span><span>数量</span><span>每题分值</span>'+types.slice(0,3).map((t,i)=>'<span id="avail'+i+'"></span>'+input('size'+i,0,'','type="number" min="0"')+input('pts'+i,1,'','type="number" min="1"')).join('')+'</div>'+field('时长（分钟）',input('minutes',30,'','type="number" min="1" max="600"')):
- '<div class="two">'+field('题型','<select id="kindSel"><option value="">全部题型</option>'+select(types)+'</select>')+field('练习题量',input('size',qs.length,'','type="number" min="1"'))+'</div><label class="check"><input id="random" type="checkbox" '+(opts.random?'checked':'')+'>随机出题</label>')+
- '<label class="check"><input type="checkbox" id="mix">打乱选项顺序</label><footer><small id="pool"></small>'+btn(config.exam?'开始考试':'开始练习','begin','primary')+'</footer>')
- for(let s of ['#bankSel','#chSel','#kindSel'])if($(s))$(s).onchange=updateCounts
+ kindPicker()+field('练习题量',input('size',qs.length,'','type="number" min="1"'))+'<div class="practiceOptions"><label class="check"><input id="random" type="checkbox" '+(opts.random?'checked':'')+'>随机出题</label>')+
+ '<label class="check"><input type="checkbox" id="mix">打乱选项顺序</label>'+(config.exam?'':'</div>')+'<footer><small id="pool" role="status"></small>'+btn(config.exam?'开始考试':'开始练习','begin','primary')+'</footer>',config.exam?'':'practiceSetup')
+ for(const s of ['#bankSel','#chSel'])$(s).onchange=updateCounts
+ if(!config.exam){
+   config.renderKinds=bindKinds(config.kinds,kinds=>{config.kinds=kinds;updateCounts()})
+   $('#size').oninput=e=>{
+     const n=e.target.valueAsNumber
+     config.limit=Number.isInteger(n)&&n>0?n:null
+   }
+ }
  updateCounts()
 }
 function begin(){

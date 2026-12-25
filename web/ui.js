@@ -1,8 +1,34 @@
 import {icon} from './design.js'
+import {types} from './core.js'
 export const $=s=>document.querySelector(s)
 export const esc=s=>String(s??'').replace(/[&<>"']/g,t=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[t]))
 export const select=(items,current)=>items.map(v=>'<option '+(current===v?'selected':'')+'>'+esc(v)+'</option>').join('')
 export const unique=arr=>[...new Set(arr.filter(Boolean))]
+export function kindPicker(){
+ return '<div class="kindPicker" role="group" aria-label="题型，可多选"><header><span>题型 · 可多选</span><button type="button" data-kind="">全部题型</button></header><div class="kindGrid">'+
+   types.map(t=>'<button type="button" data-kind="'+t+'">'+t+'<small></small></button>').join('')+'</div></div>'
+}
+export function bindKinds(initial,update){
+ const picker=$('#popup .kindPicker')
+ let selected=initial
+ picker.onclick=e=>{
+   const button=e.target.closest('[data-kind]')
+   if(!button)return
+   const t=button.dataset.kind
+   selected=!t?[]:selected.includes(t)?selected.filter(v=>v!==t):[...selected,t]
+   update(selected)
+ }
+ return list=>{
+   for(const button of picker.querySelectorAll('[data-kind]')){
+     const t=button.dataset.kind,active=t?selected.includes(t):!selected.length
+     button.setAttribute('aria-pressed',String(active))
+     if(!t)continue
+     const count=list.filter(q=>q.type===t).length
+     button.querySelector('small').textContent=count
+     button.disabled=!count&&!active
+   }
+ }
+}
 export function btn(label,act,cls='',data='',ic=''){
  const names={menu:'导航菜单',themes:'外观主题',settings:'偏好设置',flag:'标记题目',favorite:'收藏题目',close:'关闭',edit:'编辑题目',star:'收藏',up:'上移',down:'下移',removePart:'移除材料',searchAll:'全局搜索',go:data}
  const hint=names[act]&&cls.includes('iconbtn')?' title="'+esc(names[act])+'" aria-label="'+esc(names[act])+'"':''

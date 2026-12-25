@@ -28,7 +28,7 @@ classes=out/'classes'
 classes.mkdir(exist_ok=True)
 release=root/'release'
 release.mkdir(exist_ok=True)
-apk=release/'Shiti-1.0.1.apk'
+apk=release/'Shiti-1.0.2.apk'
 run(aapt,'compile','--dir',out/'res','-o',out/'res.zip')
 run(aapt,'link','-I',platform,'--manifest','android/AndroidManifest.xml','-A',out/'assets','-o',out/'app.zip',out/'res.zip')
 run(exe('javac',jdk),'-encoding','UTF-8','-source','8','-target','8','-bootclasspath',str(platform)+os.pathsep+str(bt/'core-lambda-stubs.jar'),'-d',classes,'android/MainActivity.java')
