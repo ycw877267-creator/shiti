@@ -38,10 +38,16 @@ jobs:
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           IMAGE="system-images;android-34;default;x86_64"
           timeout 180 sdkmanager "$IMAGE"
-          echo no | avdmanager create avd -n Shiti -k "$IMAGE" --device pixel_4
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -n shiti -k "$IMAGE" --device pixel_4 --path "$ANDROID_AVD_HOME/shiti.avd"
+          if ! test -e "$ANDROID_AVD_HOME/shiti.ini"; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-34\n' "$ANDROID_AVD_HOME/shiti.avd" > "$ANDROID_AVD_HOME/shiti.ini"
+          fi
+          emulator -list-avds
           sudo setfacl -m u:"$USER":rw /dev/kvm
           adb start-server
-          emulator @Shiti -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -no-metrics >"$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator -avd shiti -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -no-metrics >"$RUNNER_TEMP/emulator.log" 2>&1 &
           pid=$!
           trap 'tail -80 "$RUNNER_TEMP/emulator.log"' EXIT
           for i in {1..90}; do
