@@ -1,0 +1,30 @@
+.deviceLine{display:flex;align-items:center;width:100%;padding:0 2px 14px;gap:7px;text-align:left;color:var(--muted);font-size:14px;min-height:38px}
+.deviceLine b{margin-left:auto;color:var(--accent);font-weight:600}
+.deviceLine .deviceInfo{min-width:0;flex:1;overflow-wrap:anywhere}
+.deviceLine svg{color:var(--accent)}
+.dialogbody>.deviceInfo{font-size:14px;color:var(--accent)}
+@media(max-width:760px){
+ main{padding-top:env(safe-area-inset-top)}
+ input,textarea,select{font-size:16px}
+ .dock button{font-size:13px}
+ .answerbar{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+}
+@media(max-width:370px){.deviceLine svg{display:none}.deviceLine{font-size:13px}}
+.welcome{display:grid;place-items:center;min-height:100vh;min-height:100svh;padding:22px;background:radial-gradient(ellipse at 70% 18%,var(--tint),transparent 60%)}
+.introCard{width:min(420px,100%);border-radius:26px;overflow:hidden;box-shadow:0 20px 66px #24326417;background:var(--card);border:1px solid var(--line)}
+.introArt{position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;gap:14px;padding:38px 30px;color:white;font-size:27px;font-weight:700;background:linear-gradient(125deg,var(--deep),var(--accent))}
+.introArt:after{content:"";position:absolute;z-index:-1;border-radius:50%;width:135px;height:135px;top:-28px;right:-50px;box-shadow:0 0 0 24px #fff1,0 0 0 50px #fff1,0 0 0 76px #fff1}
+.introArt img,.installSteps img{border-radius:23%}
+.introText{padding:28px}
+.introText p,.introText small{color:var(--muted)}
+.introText p{font-size:16px;margin:8px 0 24px}
+.signIn{display:flex;justify-content:center;align-items:center;min-height:48px;font-weight:600;border-radius:13px;text-decoration:none}
+.introLinks,.installSteps,.deviceActions{display:flex;align-items:center;gap:16px}
+.introLinks{justify-content:space-between;margin:10px 0 18px}
+.installSteps{margin:10px 0 24px}
+.installSteps~h3{margin-top:18px}
+#installApp,#shareApp,#retry{min-height:40px;color:var(--accent)}
+.deviceActions{justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.deviceActions .deviceLine{flex:1;padding:0;width:auto;min-height:40px}
+.deviceActions button{font-size:14px}
+@media(max-width:600px){.deviceActions .deviceLine svg{display:none}.deviceActions .deviceInfo{white-space:normal;text-align:left;font-size:12px}.deviceActions{gap:12px}.deviceActions button{font-size:13px}}

@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {parse,display,setAnswer,issue,review,match,itemFor,answerMap,fingerprint} from './web/core.js'
+import {seed} from './web/seed.js'
+const input=readFileSync('刷题程序开发提示词.md','utf8').split('\x60\x60\x60text')[1].split('\x60')[0]
+const qs=parse(input)
+assert.equal(qs.length,3)
+assert.equal(qs[0].mine,'A')
+assert.equal(display(qs[0]),'B')
+assert.equal(qs[1].type,'多选')
+assert.equal(display(qs[1]),'AC')
+assert(match(qs[1].answer,qs[1].answer.slice().reverse()))
+assert(!match(qs[1].answer,qs[1].answer.slice(0,1)))
+assert.equal(issue(qs[2]),'待补答案')
+setAnswer(qs[2],'错误')
+assert.equal(display(qs[2]),'错误')
+assert.equal(parse(input).map(fingerprint).join(),qs.map(fingerprint).join())
+const text=['1. 第一题\nA. 甲 B. 乙\n2. 第二题\nA. 甲','B. 乙\n3. 第三题\nA. 丙 B. 丁','3. 第三题\nA. 丙 B. 丁\n5. 第五题\nA. E B. F'].join('\n')
+let rows=parse(text)
+assert.deepEqual(rows.map(q=>q.num),['1','2','3','3','5'])
+assert.equal(rows[1].opts.length,2)
+assert.equal(fingerprint(rows[2]),fingerprint(rows[3]))
+assert.equal(answerMap('1. B 2. AC 5. 正确').get('5'),'正确')
+assert.equal(answerMap('1.A\n1.B').get('1'),null)
+let state=seed()
+assert.equal(state.questions.filter(issue).length,0)
+const q=qs[0],first=itemFor(q,true)
+first.ok=false
+review(state,first,1)
+review(state,first,1)
+let s=state.stats[q.id]
+assert.equal(s.count,1)
+assert.equal(s.due,2)
+for(let t of [2,2])review(state,{q,ok:true},t)
+assert.equal(s.due,5)
+assert.equal(s.wrong,false)
+review(state,{q,ok:false},3)
+assert.equal(s.due,4)
+assert.equal(s.wrong,true)
+console.log('Parser, duplicates, scoring, review and snapshots passed')

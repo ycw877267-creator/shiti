@@ -1,0 +1,8 @@
+{
+ "manifest_version":3,
+ "name":"拾题 · 网页收录",
+ "version":"1.0.0",
+ "description":"收录当前选中的作业题目，手动翻页追加，复制到拾题。",
+ "permissions":["activeTab","scripting","storage","clipboardWrite"],
+ "action":{"default_popup":"popup.html"}
+}

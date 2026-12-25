@@ -1,0 +1,12 @@
+.deviceLine{padding-bottom:12px}
+.deviceLine b{margin-left:auto}
+.deviceLine .saveState{font-size:13px}
+body{overscroll-behavior-y:none;-webkit-tap-highlight-color:transparent}
+@media(max-width:760px){
+ .top .palette{display:inline-flex}
+ input,textarea,select{font-size:16px}
+ .qtools button,.qheading .line button,.toolbar button{min-height:40px}
+ .dock{padding-bottom:calc(7px + env(safe-area-inset-bottom))}
+ .dock button{font-size:13px}
+}
+@media(max-width:370px){.top .palette{display:none}}
