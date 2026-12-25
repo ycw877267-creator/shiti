@@ -42,8 +42,8 @@
    INFOPLIST_KEY_NSCameraUsageDescription = "拍摄要附在题目中的图片";
    INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortraitUpsideDown";
    CODE_SIGN_STYLE = Automatic;
-   CURRENT_PROJECT_VERSION = 1;
-   MARKETING_VERSION = 1.0.0;
+   CURRENT_PROJECT_VERSION = 2;
+   MARKETING_VERSION = 1.0.1;
    PRODUCT_BUNDLE_IDENTIFIER = io.github.ycw877267.shiti;
    PRODUCT_NAME = "$(TARGET_NAME)";
    SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -59,8 +59,8 @@
    INFOPLIST_KEY_NSCameraUsageDescription = "拍摄要附在题目中的图片";
    INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortraitUpsideDown";
    CODE_SIGN_STYLE = Automatic;
-   CURRENT_PROJECT_VERSION = 1;
-   MARKETING_VERSION = 1.0.0;
+   CURRENT_PROJECT_VERSION = 2;
+   MARKETING_VERSION = 1.0.1;
    PRODUCT_BUNDLE_IDENTIFIER = io.github.ycw877267.shiti;
    PRODUCT_NAME = "$(TARGET_NAME)";
    SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

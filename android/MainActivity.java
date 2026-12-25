@@ -8,6 +8,7 @@ import android.os.*;
 import android.util.AtomicFile;
 import android.view.*;
 import android.webkit.*;
+import android.widget.FrameLayout;
 import android.widget.Toast;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -22,14 +23,17 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         view=new WebView(this);
         view.setBackgroundColor(Color.rgb(245,246,251));
+        FrameLayout screen=new FrameLayout(this);
+        screen.addView(view,FrameLayout.LayoutParams.MATCH_PARENT,FrameLayout.LayoutParams.MATCH_PARENT);
         if (Build.VERSION.SDK_INT>=35) {
-            view.setOnApplyWindowInsetsListener((v,w)->{
+            // Lay out the WebView inside the safe bounds so its fixed footer clears system bars.
+            screen.setOnApplyWindowInsetsListener((v,w)->{
                 android.graphics.Insets i=w.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
                 v.setPadding(i.left,i.top,i.right,i.bottom);
-                return w;
+                return WindowInsets.CONSUMED;
             });
         }
-        setContentView(view);
+        setContentView(screen);
         WebSettings s=view.getSettings();
         s.setBlockNetworkLoads(true);
         s.setAllowFileAccess(false);

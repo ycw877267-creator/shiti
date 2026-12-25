@@ -34,6 +34,7 @@ function render(){
  let initial=esc((m.name||'访')[0].toUpperCase())
  $('#shell').innerHTML='<aside><div class="brand"><span><i></i><i></i><i></i></span>拾题</div><nav>'+nav.map(([n,k])=>link(n,k,n==='错题本'&&wrong().length?'<small>'+wrong().length+'</small>':'')).join('')+'</nav><div class="bottom">'+btn('外观主题','themes','', '', 'style')+btn('偏好设置','settings','','','settings')+'</div><button class="profile" data-a="account"><b>'+initial+'</b><span>'+esc(m.name||'本机访客')+'<small>'+(m.portable?'备份与迁移':m.name?'管理账号':'登录 / 注册同步')+'</small></span>'+icon('right',16)+'</button></aside><main><div class="wrap"><header class="top"><div class="line">'+btn(icon('menu'),'menu','iconbtn mobile')+'<h1>'+esc(page==='首页'?'学习首页':page)+'</h1><span class="date">'+date+'</span></div><div class="line">'+btn(icon('cloud',17)+'<span class="sync">'+m.status+'</span>','account','soft status')+btn(icon('style'),'themes','iconbtn palette')+btn('导入题目','import','primary','','plus')+'</div></header><div id="content"></div></div></main><div class="shade" data-a="menu"></div>'
  document.body.classList.toggle('studying',page==='作答')
+ document.body.classList.toggle('solving',page==='作答'&&!current()?.end)
  const top=$('.top .line:last-child')
  if(page!=='作答'){
    top.insertAdjacentHTML('afterbegin',btn(icon('search',19)+'<span>搜索</span><kbd>Ctrl K</kbd>','searchAll','finder iconbtn'))

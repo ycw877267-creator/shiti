@@ -57,7 +57,7 @@ jobs:
           done
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
-          adb install release/Shiti-1.0.0.apk
+          adb install release/Shiti-1.0.1.apk
           adb shell am start -W -n io.github.ycw877267.shiti/.MainActivity
           for i in {1..5}; do
             sleep 4
@@ -65,6 +65,7 @@ jobs:
             adb exec-out cat /sdcard/window.xml > "$RUNNER_TEMP/screen.xml"
             if grep -q '学习首页' "$RUNNER_TEMP/screen.xml"; then
               echo 'App started with the local library'
+              python3 android/check_layout.py
               adb emu kill
               exit 0
             fi

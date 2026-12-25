@@ -107,9 +107,48 @@ function findNext(test){
  }
  toast('已全部完成')
 }
+// Fit ungraded content to the space above the actual footer, including any safe inset.
+// Screen coordinates depend on how far the reader has scrolled, so compare document offsets.
+function fitQuestion(){
+ const paper=$('.solving .paper')
+ if(!paper)return
+ const last=paper.querySelector('.option:last-of-type')||paper.querySelector('#written')
+ const image=paper.querySelector('.questionImage')
+ paper.classList.remove('compact','paired')
+ paper.style.removeProperty('--pictureHeight')
+ if(!last||!matchMedia('(max-width:760px)').matches)return
+ const bar=paper.querySelector('.answerbar').getBoundingClientRect().top
+ const overflow=()=>last.getBoundingClientRect().bottom+window.scrollY+12-bar
+ if(overflow()>0)paper.classList.add('compact')
+ const options=paper.querySelectorAll('.option')
+ if(options.length>=4&&overflow()>0){
+   // Only use two columns when every answer fits on one line. Keep DOM order A, B, C, D.
+   paper.classList.add('paired')
+   if([...options].some(button=>{
+     const label=button.querySelector('span')
+     return label.offsetHeight>parseFloat(getComputedStyle(label).lineHeight)+1
+   }))paper.classList.remove('paired')
+ }
+ if(image&&image.naturalWidth&&overflow()>0){
+   const height=Math.max(96,Math.floor(image.getBoundingClientRect().height-overflow()))
+   paper.style.setProperty('--pictureHeight',height+'px')
+ }
+}
+let resizeRequest
+addEventListener('resize',()=>{
+ cancelAnimationFrame(resizeRequest)
+ resizeRequest=requestAnimationFrame(fitQuestion)
+})
+function zoomQuestion(){
+ const q=active().q
+ if(!q.pic)return
+ popup('题目配图','<button class="zoomImage" aria-label="切换图片大小"><img alt="题目配图" src="'+esc(q.pic)+'"></button>','figureDialog')
+ $('.zoomImage').onclick=e=>e.currentTarget.classList.toggle('actualSize')
+}
 export function showRound(){
  const r=current()
  if(!r)return nav('首页')
+ document.body.classList.toggle('solving',!r.end)
  if(r.end)return report(r)
  const i=active(),q=i.q,isExam=exam(r),idx=r.pos,stat=m.state.stats[q.id]
  const choices=objective(q)&&q.opts.length?q.opts.map((o,j)=>optionView(q,i,o,j)).join(''):'<textarea id="written" rows="5" placeholder="输入你的答案" '+(i.done?'disabled':'')+'>'+esc(i.value[0])+'</textarea>'
@@ -120,13 +159,17 @@ export function showRound(){
    (idx<r.items.length-1?btn(!isExam&&!i.done?'跳过':'下一题','pos',!isExam&&!i.done?'text':'primary',idx+1):
      remaining>(answered(r,i)?0:1)?btn('回到未答','unanswered',i.done||isExam?'primary':'text'):
      i.done||isExam?btn(isExam?'交卷':'查看报告','finish','primary'):'')
- const head='<header class="roundhead"><div><h2>'+esc(r.title)+'</h2><small>'+esc(r.mode)+' · <span id="answeredCount">已作答 '+done+' / '+r.items.length+'</span></small></div><div class="line">'+
+ const head='<header class="roundhead">'+btn(icon('back',22),'go','iconbtn roundBack','首页')+'<div class="roundInfo"><h2>'+esc(r.title)+'</h2><small>'+esc(r.mode)+' · <span id="answeredCount">已作答 '+done+' / '+r.items.length+'</span></small></div><div class="line">'+
    (isExam?'<strong id="watch">'+duration(r.deadline-clock())+'</strong>':'')+btn(icon('list',18)+'答题卡','sheet','outline mobile')+btn(isExam?'交卷':'结束练习','finish','outline')+'</div></header>'
  const meta='<header><div class="line"><b class="badge">'+esc(q.type)+'</b><small>第 '+(idx+1)+' / '+r.items.length+' 题'+(isExam?' · '+i.points+' 分':q.type==='多选'?' · 可多选':'')+'</small></div><div class="line">'+btn(icon('flag',19,i.flag),'flag','iconbtn')+btn(icon('star',20,stat?.fav),'favorite','iconbtn')+'</div></header>'
  const extras=isExam?'':'<div class="speed"><label class="check"><input type="checkbox" id="instant" '+(instant?'checked':'')+'>单选、判断点选即提交</label><small>多选和文字题仍需手动提交</small></div>'
- $('#content').innerHTML=head+'<progress class="roundprogress" max="'+r.items.length+'" value="'+done+'"></progress><div class="workspace"><section class="paper">'+meta+'<h3 class="stem">'+esc(q.stem)+'</h3>'+(q.pic?'<img class="attachment" alt="题目配图" src="'+esc(q.pic)+'">':'')+choices+
+ const picture=q.pic?'<button class="viewPicture" data-a="zoomQuestion" aria-label="放大题目配图"><img class="attachment questionImage" alt="题目配图" src="'+esc(q.pic)+'"><small>放大</small></button>':''
+ $('#content').innerHTML=head+'<progress class="roundprogress" max="'+r.items.length+'" value="'+done+'"></progress><div class="workspace"><section class="paper">'+meta+'<h3 class="stem">'+esc(q.stem)+'</h3>'+picture+'<div class="answerChoices">'+choices+'</div>'+
    (i.done?answerBlock(i):'')+'<footer class="answerbar">'+controls+'</footer></section>'+
-   '<section class="sheet">'+answerSheet(r)+extras+'<p class="muted keys"><kbd>A–J</kbd> 选择　<kbd>← →</kbd> 切题</p></section></div>'
+   '<section class="sheet '+(isExam?'examSheet':'')+'"><div class="fullSheet">'+answerSheet(r)+'</div>'+extras+'<p class="muted keys"><kbd>A–J</kbd> 选择　<kbd>← →</kbd> 切题</p></section></div>'
+ const image=$('.questionImage')
+ if(image&&!image.complete)image.onload=fitQuestion
+ fitQuestion()
  if($('#instant'))$('#instant').onchange=e=>localStorage.instant=e.target.checked?'1':'0'
  if($('#written'))$('#written').oninput=e=>{i.value=e.target.value.trim()?[e.target.value]:[];r.touched=clock();save()}
 }
@@ -181,14 +224,14 @@ function report(r){
 }
 export function openReport(v){rid=v;nav('作答')}
 export const practice={
- begin,resume:openReport,report:openReport,submit,finish,
+ begin,resume:openReport,report:openReport,submit,finish,zoomQuestion,
  pick:v=>{let i=active();if(i.done)return
  i.value=i.q.type==='多选'?(i.value.includes(v)?i.value.filter(a=>a!==v):[...i.value,v]):[v]
  current().touched=clock()
  if(!exam(current())&&localStorage.instant==='1'&&['单选','判断'].includes(i.q.type))return submit()
  save();showRound()},
  pos:position,unanswered:()=>findNext(t=>!answered(current(),t)),nextFlag:()=>findNext(t=>t.flag),
- sheet:()=>popup('本轮练习',answerSheet(current()),'sheetdialog'),
+ sheet:()=>popup(current().title,answerSheet(current()),'sheetdialog'),
  flag:()=>{active().flag=!active().flag;save();showRound()},
  favorite:()=>{let s=m.state.stats[active().q.id]??={count:0,streak:0,level:-1};s.fav=!s.fav;save();showRound()},
  judge:v=>{let [key,result]=v.split('-'),i=current().items.find(t=>t.id===key)

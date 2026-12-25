@@ -1,6 +1,6 @@
 # 拾题 · 离线刷题
 
-[下载安卓 APK](https://github.com/ycw877267-creator/shiti/releases/latest/download/Shiti-1.0.0.apk) · [下载 iOS 工程](https://github.com/ycw877267-creator/shiti/releases/latest/download/Shiti-iOS-1.0.0.zip) · [所有版本](https://github.com/ycw877267-creator/shiti/releases)
+[下载安卓 APK](https://github.com/ycw877267-creator/shiti/releases/latest/download/Shiti-1.0.1.apk) · [下载 iOS 工程](https://github.com/ycw877267-creator/shiti/releases/latest/download/Shiti-iOS-1.0.1.zip) · [所有版本](https://github.com/ycw877267-creator/shiti/releases)
 
 安装后无需登录，不连接电脑或云端。每个应用安装有自己的题库、错题、收藏和进度。同一部手机、同一系统用户下的同一份应用数据会共用。分发时分享安装包或工程即可，个人备份包含题目和记录，请妥善保管。
 
@@ -8,9 +8,13 @@
 - 点「导入题目」粘贴文字或选择 TXT、CSV、TSV，先核对再保存。支持手动添加题图。文档解析与截图 OCR 可在 Windows 电脑版处理。
 - 手机首页点「备份与恢复」导出 JSON。换机、卸载或清除数据前先备份。导入旧版备份会替换本机内容，不会合并，建议先另存原数据。
 
+## 手机答题布局 · 1.0.1
+
+手机答题时，返回首页、题库标题、答题卡和结束练习在同一行。长题库名可点「答题卡」查看。布局会根据实际可用高度收紧间距，位置不足且所有选项都很短时，选项按从左到右的顺序分两列显示。题图可点击放大。超长题允许纵向滚动，切到下一题时回到顶部。
+
 ## 安卓
 
-下载 Releases 中的 APK，在手机上打开并按系统提示安装。需要 Android 8.0 或更高版本，使用较新的 Android System WebView。安装包不声明网络权限。校验文件与安装包一同发布。
+下载 Releases 中的 APK，在手机上打开并按系统提示安装。需要 Android 8.0 或更高版本，使用较新的 Android System WebView。已装 1.0.0 的用户请先导出备份，再直接覆盖安装，不要先卸载。安装包不声明网络权限。校验文件与安装包一同发布。
 
 ## iPhone 与 iPad
 
