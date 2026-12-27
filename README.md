@@ -1,12 +1,22 @@
 # 拾题 · 离线刷题
 
-[下载安卓 APK](https://github.com/ycw877267-creator/shiti/releases/latest/download/Shiti-1.0.2.apk) · [下载 iOS 工程](https://github.com/ycw877267-creator/shiti/releases/latest/download/Shiti-iOS-1.0.2.zip) · [所有版本](https://github.com/ycw877267-creator/shiti/releases)
+[下载安卓 APK](https://github.com/ycw877267-creator/shiti/releases/latest/download/Shiti-1.0.3.apk) · [下载 iOS 工程](https://github.com/ycw877267-creator/shiti/releases/latest/download/Shiti-iOS-1.0.3.zip) · [所有版本](https://github.com/ycw877267-creator/shiti/releases)
 
 安装后无需登录，不连接电脑或云端。每个应用安装有自己的题库、错题、收藏和进度。同一部手机、同一系统用户下的同一份应用数据会共用。分发时分享安装包或工程即可，个人备份包含题目和记录，请妥善保管。
 
 - 在「我的题库」里管理题目，按章节、题型或错题练习，也可以模拟考试。
 - 点「导入题目」粘贴文字或选择 TXT、CSV、TSV，先核对再保存。支持手动添加题图。文档解析与截图 OCR 可在 Windows 电脑版处理。
 - 手机首页点「备份与恢复」导出 JSON。换机、卸载或清除数据前先备份。导入旧版备份会替换本机内容，不会合并，建议先另存原数据。
+
+## 看答案和背题库 · 1.0.3
+
+在普通练习中，填空和简答题可以点「看答案」展开参考答案和解析。查看后可以收起，继续写原来的答案。查看本身不提交、不判分。模拟考试依旧在交卷后显示答案。
+
+从首页快捷练习旁点「背题库」，或进入题库后点「背题库」。选择章节、题型和题量，可以按顺序或随机背题。缺少答案和需要核对的题会自动跳过，可在「我的题库」里编辑后开新一轮。
+
+- 先回想，再点「看答案」，按掌握情况选「记住了」或「没记住」。
+- 中途返回首页可继续背题，也可以从「练习记录」找回。每轮使用开始时的题目和答案。
+- 背题小结可重背没记住的题。提前结束时，剩余题目还包括未背的题。背题不影响练习正确率、错题本和复习计划。
 
 ## 题型多选 · 1.0.2
 

@@ -2,7 +2,7 @@ import {id,types,review,summary,issue,display,objective} from './core.js'
 import {model as m,init,api,save,day,clock,dirty,flush,conflicting,resolveConflict} from './sync.js'
 import {theme,themes,icon} from './design.js'
 import {$,esc,btn,field,input,select,unique,kindPicker,bindKinds,empty,dialog,popup,close,toast,download} from './ui.js'
-import {practice,setup,showRound,finishExpired,current,startList,openReport} from './practice.js'
+import {practice,setup,showRound,finishExpired,current,memorizing,startList,openReport} from './practice.js'
 import {imports,openImport,editQuestion} from './import.js'
 import {bankNames,bankSubject,replaceQuestions} from './library.js'
 theme(Number(localStorage.theme??1))
@@ -40,7 +40,7 @@ function render(){
    top.insertAdjacentHTML('afterbegin',btn(icon('search',19)+'<span>搜索</span><kbd>Ctrl K</kbd>','searchAll','finder iconbtn'))
    $('#shell').insertAdjacentHTML('beforeend','<div class="dock">'+[nav[0],nav[1],nav[2],nav[3],nav[5]].map(([label,key],i)=>btn(icon(key,20)+['首页','题库','错题','收藏','记录'][i],'go',label===page?'current':'',label)).join('')+'</div>')
  }else{
-   $('.top h1').textContent=current()?.end?'练习报告':'作答'
+   $('.top h1').textContent=memorizing(current())?(current().end?'背题小结':'背题库'):current()?.end?'练习报告':'作答'
    top.insertAdjacentHTML('beforeend',btn('返回首页','go','outline','首页','home'))
  }
  if(page==='首页'){
@@ -53,21 +53,22 @@ function render(){
  else if(page==='我的题库'&&!filter)allBanks()
  else questionList()
 }
-function ring(n,total){
+function ring(n,total,memory){
  let pct=total?Math.round(n/total*100):0
- return '<div class="ring"><svg viewBox="0 0 124 124"><circle cx="62" cy="62" r="54"/><circle cx="62" cy="62" r="54" pathLength="100" stroke-dasharray="'+pct+' 100"/></svg><div><strong>'+pct+'<small>%</small></strong><span>练习进度</span></div></div>'
+ return '<div class="ring"><svg viewBox="0 0 124 124"><circle cx="62" cy="62" r="54"/><circle cx="62" cy="62" r="54" pathLength="100" stroke-dasharray="'+pct+' 100"/></svg><div><strong>'+pct+'<small>%</small></strong><span>'+(memory?'背题进度':'练习进度')+'</span></div></div>'
 }
 function home(){
  let s=state(),active=s.rounds.filter(r=>!r.end).sort((a,b)=>(b.touched||b.start)-(a.touched||a.start))[0]
+ const memory=memorizing(active)
  let bank=recentNames()[0]
- let list=questions().filter(q=>q.bank===bank),n=active?active.items.filter(i=>i.done||active.deadline&&i.value.length).length:0,total=active?.items.length||list.length
- let entries=s.rounds.flatMap(r=>r.items).filter(i=>i.done&&i.value.length&&Math.floor(((i.time||0)+28800000)/86400000)===day())
+ let list=questions().filter(q=>q.bank===bank),n=active?active.items.filter(i=>memory?i.recall:i.done||active.deadline&&i.value.length).length:0,total=active?.items.length||list.length
+ let entries=s.rounds.filter(r=>!memorizing(r)).flatMap(r=>r.items).filter(i=>i.done&&i.value.length&&Math.floor(((i.time||0)+28800000)/86400000)===day())
  let correct=entries.filter(i=>i.ok).length,graded=entries.filter(i=>i.ok!=null).length
  let due=today().length
- let hero='<div class="hero"><div class="intro"><div class="over">'+icon('book',17)+(active?'上次练习':list.length?'推荐练习':'开始学习')+'</div><h2>'+esc(active?.title||bank||'添加第一份题库')+'</h2><p>'+esc(active?.mode||list[0]?.chapter||'导入题目后即可开始')+(active?' · 第 '+(active.pos+1)+' 题':'')+(total?' <em>·</em> 共 '+total+' 题':'')+'</p>'+btn((active?'继续练习':total?'开始练习':'导入题目')+icon('arrow',18),active?'resume':total?'quick':'import','light',active?.id||bank)+'</div>'+ring(n,total)+'</div>'
+ let hero='<div class="hero"><div class="intro"><div class="over">'+icon('book',17)+(memory?'上次背题':active?'上次练习':list.length?'推荐练习':'开始学习')+'</div><h2>'+esc(active?.title||bank||'添加第一份题库')+'</h2><p>'+esc(active?.mode||list[0]?.chapter||'导入题目后即可开始')+(active?' · 第 '+(active.pos+1)+' 题':'')+(total?' <em>·</em> 共 '+total+' 题':'')+'</p>'+btn((memory?'继续背题':active?'继续练习':total?'开始练习':'导入题目')+icon('arrow',18),active?'resume':total?'quick':'import','light',active?.id||bank)+'</div>'+ring(n,total,memory)+'</div>'
  let daily='<section class="daily"><header><h3>今日学习</h3>'+btn(icon('settings',17),'settings','iconbtn')+'</header><div class="dailygoal"><strong>'+entries.length+'</strong><span> / '+s.goal+' 题</span><small>正确率 '+(graded?Math.round(correct*100/graded)+'%':'—')+'</small></div><progress value="'+entries.length+'" max="'+s.goal+'"></progress><button data-a="due" class="due">'+icon('calendar',18)+'今日待复习 <b>'+due+' 题</b>'+icon('right',16)+'</button></section>'
  let shortcuts=[['shuffle','随机练习','自由组题','random'],['wrong','错题重练',wrong().length+' 道错题','wrong'],['star','收藏练习',fav().length+' 道收藏','fav'],['exam','模拟考试','限时组卷','exam']]
- $('#content').innerHTML='<div class="heroRow">'+hero+daily+'</div><h2 class="sectiontitle">快捷练习</h2><div class="shortcuts">'+shortcuts.map(([k,t,d,a],i)=>btn('<b class="tile c'+[2,3,1,4][i]+'">'+icon(k,24)+'</b><span>'+t+'<small>'+d+'</small></span>'+icon('right',16),a,'shortcut')).join('')+'</div><header class="sectiontitle"><h2>最近题库</h2>'+btn('查看全部'+icon('right',16),'go','text','我的题库')+'</header>'+bankRows(recentNames().slice(0,4))
+ $('#content').innerHTML='<div class="heroRow">'+hero+daily+'</div><header class="sectiontitle quickTitle"><h2>快捷练习</h2>'+btn('背题库','memorize','outline','','book')+'</header><div class="shortcuts">'+shortcuts.map(([k,t,d,a],i)=>btn('<b class="tile c'+[2,3,1,4][i]+'">'+icon(k,24)+'</b><span>'+t+'<small>'+d+'</small></span>'+icon('right',16),a,'shortcut')).join('')+'</div><header class="sectiontitle"><h2>最近题库</h2>'+btn('查看全部'+icon('right',16),'go','text','我的题库')+'</header>'+bankRows(recentNames().slice(0,4))
 }
 
 function recentNames(){
@@ -210,7 +211,7 @@ function locate(v){
  row.scrollIntoView({block:'center'});row.classList.add('located')
 }
 function history(list,exam=false){
- $('#content').innerHTML=(exam?'<div class="examcard"><h2>模拟考试</h2><p>按题型设置数量与分值，限时作答，交卷后查看解析。</p>'+btn('创建考试','exam','primary','','plus')+'</div><h2 class="sectiontitle">考试记录</h2>':'')+(list.length?'<section>'+list.map(r=>'<div class="bank"><div class="banktitle"><b class="tile c2">'+icon('time')+'</b><span>'+esc(r.title)+'<small>'+new Date(r.start).toLocaleString('zh-CN')+' · '+esc(r.mode)+'</small></span></div><span class="date">'+(r.end?'正确率 '+summary(r).rate:'进行中')+'</span>'+btn(r.end?'查看报告':'继续作答',r.end?'report':'resume','outline',r.id)+'</div>').join('')+'</section>':empty('暂时没有记录'))
+ $('#content').innerHTML=(exam?'<div class="examcard"><h2>模拟考试</h2><p>按题型设置数量与分值，限时作答，交卷后查看解析。</p>'+btn('创建考试','exam','primary','','plus')+'</div><h2 class="sectiontitle">考试记录</h2>':'')+(list.length?'<section>'+list.map(r=>'<div class="bank"><div class="banktitle"><b class="tile c2">'+icon('time')+'</b><span>'+esc(r.title)+'<small>'+new Date(r.start).toLocaleString('zh-CN')+' · '+esc(r.mode)+'</small></span></div><span class="date">'+(memorizing(r)?'记住 '+r.items.filter(i=>i.recall==='known').length+' / '+r.items.length:r.end?'正确率 '+summary(r).rate:'进行中')+'</span>'+btn(memorizing(r)?(r.end?'背题小结':'继续背题'):r.end?'查看报告':'继续作答',r.end?'report':'resume','outline',r.id)+'</div>').join('')+'</section>':empty('暂时没有记录'))
 }
 function base(){
  return page==='错题本'?wrong():page==='我的收藏'?fav():questions().filter(q=>q.bank===filter||filter==='*')
@@ -253,7 +254,7 @@ function questionList(){
  const single=page==='我的题库'&&filter&&filter!=='*'
  const actions=(single&&base().length?btn('补答案','fillKeys','outline'):'')+
    btn('新增题目','new','outline','','plus')+
-   (base().length?btn('练习筛选结果','filtered','primary'):'')
+   (base().length?btn('背题库','memoryFiltered','outline')+btn('练习筛选结果','filtered','primary'):'')
  const categories=unique(base().flatMap(q=>[q.subject,q.chapter,q.source,...q.sources||[]]))
  if(!categories.includes(cat))cat=''
  $('#content').innerHTML='<header class="sectiontitle first qheading"><div class="qtitle">'+
@@ -380,6 +381,8 @@ const actions={
  go:pageName=>go(pageName),menu:()=>document.body.classList.toggle('navopen'),close,account,themes:appearance,theme:v=>{theme(+v);appearance()},settings,
  import:()=>openImport(filter==='*'?'':filter),new:v=>editQuestion(null,v||(filter==='*'?'':filter)),edit:v=>editQuestion(questions().find(q=>q.id===v)),
  bank:v=>go('我的题库',v),quick:v=>startList(questions().filter(q=>q.bank===v),v),practice:v=>setup({bank:v}),
+ memorize:()=>setup({memory:true}),
+ memoryFiltered:()=>setup({memory:true,list:filtered(),title:filter&&filter!=='*'?filter:page}),
  random:()=>setup({random:true}),exam:()=>setup({exam:true}),wrong:()=>setup({list:wrong(),title:'错题重练'}),fav:()=>setup({list:fav(),title:'收藏练习'}),
  due:()=>today().length?startList(today(),'今日复习'):toast('今天没有到期题目。完成练习后会自动安排复习。'),
  filtered:()=>setup({list:filtered(),title:filter&&filter!=='*'?filter:page}),
@@ -432,7 +435,7 @@ document.addEventListener('keydown',e=>{
    let pos=current().pos+(e.key==='ArrowRight'?1:-1)
    action=document.querySelector('.numbers [data-v="'+pos+'"]')
  }
- if(e.key==='Enter'&&!e.target.matches('button'))action=$('.answerbar .primary')
+ if(e.key==='Enter'&&!e.target.matches('button'))action=$(memorizing(current())?'.answerbar [data-a=reveal]':'.answerbar .primary')
  if(action){e.preventDefault();action.click()}
 })
 addEventListener('remote',render)
